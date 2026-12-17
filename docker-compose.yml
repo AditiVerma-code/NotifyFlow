@@ -1,0 +1,38 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: notifyflow
+      POSTGRES_PASSWORD: notifyflow_dev
+      POSTGRES_DB: notifyflow
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./database/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  api:
+    build: ./api
+    environment:
+      DATABASE_URL: postgresql://notifyflow:notifyflow_dev@postgres:5432/notifyflow
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: change-me-in-prod
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+      - redis
+
+  worker:
+    build: ./worker
+    environment:
+      DATABASE_URL: postgresql://notifyflow:notifyflow_dev@postgres:5432/notifyflow
+      REDIS_URL: redis://redis:6379
+      WORKER_CONCURRENCY: "4"
+    depends_on:
+      - postgres
+      - redis
